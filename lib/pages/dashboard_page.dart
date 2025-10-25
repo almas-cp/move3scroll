@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'settings_page.dart';
 import 'debug_page.dart';
+import '../services/app_usage_service.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -12,6 +13,29 @@ class DashboardPage extends StatefulWidget {
 class _DashboardPageState extends State<DashboardPage> {
   bool _isServiceRunning = false;
   int _currentIndex = 0;
+  
+  // Usage tracking
+  Map<String, Duration> _appUsage = {};
+  bool _isLoadingUsage = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUsageData();
+  }
+
+  Future<void> _loadUsageData() async {
+    setState(() {
+      _isLoadingUsage = true;
+    });
+
+    final usage = await AppUsageService.getTodayUsage();
+    
+    setState(() {
+      _appUsage = usage;
+      _isLoadingUsage = false;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -149,75 +173,137 @@ class _DashboardPageState extends State<DashboardPage> {
           const SizedBox(height: 24),
           
           // App Usage Section
-          Text(
-            "App Usage",
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                "App Usage",
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.refresh),
+                onPressed: _isLoadingUsage ? null : _loadUsageData,
+                tooltip: "Refresh usage data",
+              ),
+            ],
           ),
           const SizedBox(height: 12),
           
-          Card(
-            elevation: 1,
-            child: Column(
-              children: [
-                ListTile(
-                  leading: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFF58529), Color(0xFFDD2A7B)],
+          _isLoadingUsage
+              ? const Card(
+                  elevation: 1,
+                  child: Padding(
+                    padding: EdgeInsets.all(32.0),
+                    child: Center(
+                      child: CircularProgressIndicator(),
+                    ),
+                  ),
+                )
+              : Card(
+                  elevation: 1,
+                  child: Column(
+                    children: [
+                      _buildAppUsageTile(
+                        appName: "Instagram",
+                        packageName: AppUsageService.instagramPackage,
+                        icon: Icons.camera_alt,
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFF58529), Color(0xFFDD2A7B)],
+                        ),
                       ),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(Icons.camera_alt, color: Colors.white),
+                      const Divider(height: 1),
+                      _buildAppUsageTile(
+                        appName: "X (Twitter)",
+                        packageName: AppUsageService.xPackage,
+                        icon: Icons.close,
+                        color: Colors.black,
+                      ),
+                      const Divider(height: 1),
+                      _buildAppUsageTile(
+                        appName: "YouTube",
+                        packageName: AppUsageService.youtubePackage,
+                        icon: Icons.play_arrow,
+                        color: Colors.red,
+                      ),
+                    ],
                   ),
-                  title: const Text("Instagram"),
-                  subtitle: const Text("0 mins today"),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    print("Instagram usage details");
-                  },
                 ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: Colors.black,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(Icons.close, color: Colors.white),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAppUsageTile({
+    required String appName,
+    required String packageName,
+    required IconData icon,
+    Gradient? gradient,
+    Color? color,
+  }) {
+    final usage = _appUsage[packageName] ?? Duration.zero;
+    final usageText = AppUsageService.formatDuration(usage);
+
+    return ListTile(
+      leading: Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          gradient: gradient,
+          color: gradient == null ? color : null,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Icon(icon, color: Colors.white),
+      ),
+      title: Text(appName),
+      subtitle: Text("$usageText today"),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () {
+        print("$appName usage details: $usageText");
+        _showUsageDetails(appName, usage);
+      },
+    );
+  }
+
+  void _showUsageDetails(String appName, Duration usage) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text("$appName Usage"),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              "Today's Usage",
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
                   ),
-                  title: const Text("X (Twitter)"),
-                  subtitle: const Text("0 mins today"),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    print("X usage details");
-                  },
-                ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: Colors.red,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(Icons.play_arrow, color: Colors.white),
-                  ),
-                  title: const Text("YouTube"),
-                  subtitle: const Text("0 mins today"),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    print("YouTube usage details");
-                  },
-                ),
-              ],
             ),
+            const SizedBox(height: 8),
+            Text(
+              AppUsageService.formatDuration(usage),
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.primary,
+                    fontWeight: FontWeight.bold,
+                  ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              "Total minutes: ${usage.inMinutes}",
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            Text(
+              "Total seconds: ${usage.inSeconds}",
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text("Close"),
           ),
         ],
       ),
