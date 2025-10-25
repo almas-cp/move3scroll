@@ -188,10 +188,18 @@ class _CameraPoseViewState extends State<CameraPoseView> {
                   if (_currentPose != null) ...[
                     const SizedBox(height: 8),
                     Text(
-                      'Landmarks detected: ${_currentPose!.landmarks.length}',
+                      'Total landmarks: ${_currentPose!.landmarks.length}',
                       style: const TextStyle(
                         color: Colors.white70,
                         fontSize: 14,
+                      ),
+                    ),
+                    Text(
+                      'Confident: ${_getConfidentLandmarksCount(_currentPose!)}',
+                      style: const TextStyle(
+                        color: Colors.greenAccent,
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ],
@@ -232,6 +240,11 @@ class _CameraPoseViewState extends State<CameraPoseView> {
         ],
       ),
     );
+  }
+
+  int _getConfidentLandmarksCount(Pose pose) {
+    // Count landmarks with confidence >= 0.5
+    return pose.landmarks.values.where((landmark) => landmark.likelihood >= 0.5).length;
   }
 
   Widget _buildLegendItem(Color color, String label) {
@@ -288,6 +301,7 @@ class _CameraPoseViewState extends State<CameraPoseView> {
               Text('• Red circles = Key joints'),
               Text('• Green circles = Other joints'),
               Text('• Blue lines = Connections'),
+              Text('• Only shows confident & visible points (≥50%)'),
               SizedBox(height: 16),
               Text(
                 'For exercises:',

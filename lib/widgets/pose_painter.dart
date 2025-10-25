@@ -12,6 +12,9 @@ class PosePainter extends CustomPainter {
     required this.rotation,
   });
 
+  // Minimum confidence threshold (0.0 to 1.0)
+  static const double minConfidence = 0.5;
+
   @override
   void paint(Canvas canvas, Size size) {
     if (pose == null) return;
@@ -70,8 +73,11 @@ class PosePainter extends CustomPainter {
     _drawLine(canvas, size, landmarks, PoseLandmarkType.rightEye,
         PoseLandmarkType.rightEar, bonePaint);
 
-    // Draw all joints (balls)
+    // Draw all joints (balls) - only confident ones
     landmarks.forEach((type, landmark) {
+      // Only draw if landmark is confident and visible
+      if (!_isLandmarkValid(landmark)) return;
+
       final point = _translatePoint(
         Offset(landmark.x, landmark.y),
         size,
@@ -107,6 +113,11 @@ class PosePainter extends CustomPainter {
 
     if (fromLandmark == null || toLandmark == null) return;
 
+    // Only draw if both landmarks are confident and visible
+    if (!_isLandmarkValid(fromLandmark) || !_isLandmarkValid(toLandmark)) {
+      return;
+    }
+
     final fromPoint = _translatePoint(
       Offset(fromLandmark.x, fromLandmark.y),
       size,
@@ -117,6 +128,11 @@ class PosePainter extends CustomPainter {
     );
 
     canvas.drawLine(fromPoint, toPoint, paint);
+  }
+
+  bool _isLandmarkValid(PoseLandmark landmark) {
+    // Check if landmark has good confidence and is likely visible
+    return landmark.likelihood >= minConfidence;
   }
 
   Offset _translatePoint(Offset point, Size size) {
