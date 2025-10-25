@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../widgets/camera_pose_view.dart';
 
 class DebugPage extends StatefulWidget {
   const DebugPage({super.key});
@@ -153,9 +154,12 @@ class _DebugPageState extends State<DebugPage> {
 
   void _testCameraAndPoseDetection() {
     print("Testing camera and pose detection...");
-    setState(() {
-      _testResults = "Camera test initiated.\nPose detection test: Waiting for implementation...";
-    });
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const CameraPoseView(),
+      ),
+    );
   }
 
   void _testOverlayService() {
