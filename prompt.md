@@ -1,21 +1,28 @@
 I want to build an Android-exclusive Flutter app that reduces social media consumption by prompting users to do exercises. Before you start coding, please confirm you understand the requirements.
 
 APP OVERVIEW:
-- Monitor social media app usage (Instagram, X, YouTube)
-- Display an overlay when usage exceeds trigger time
-- Use front camera + Google ML Kit pose detection to count exercises
+- Monitor foreground app in real-time (detect when Instagram, X, or YouTube is active)
+- Display an overlay when continuous usage exceeds trigger time
+- Use front camera + Google ML Kit pose detection to count shoulder drops or head nod which is preset in the app settings(side by side movement)
 - Grant reward time after completing exercise repetitions
+- Emergency close button available on overlay
+
+MONITORED APP PACKAGE NAMES:
+- Instagram: com.instagram.android
+- X (Twitter): com.twitter.android
+- YouTube: com.google.android.youtube
 
 REQUIRED PACKAGES:
 - app_usage: For tracking app usage
 - flutter_overlay_window: For displaying overlays over other apps
 - camera: Official Flutter camera package
-- google_mlkit_pose_detection: For pose tracking (squats, head nods)
+- google_mlkit_pose_detection: For pose tracking (shoulder drop detection or head nod detection)
 - flutter_background_service: To run monitoring in background
 - permission_handler: For permission management
 - introduction_screen: For onboarding flow
 - shared_preferences: For storing settings
 - sqflite: For local database
+- flutter_riverpod: For state management
 
 PAGES STRUCTURE:
 
@@ -42,22 +49,44 @@ PAGES STRUCTURE:
      * Camera
 
 4. DEBUG PAGE:
-   - Test camera and pose detection button
+   - Test camera and shoulder drop or head nod detection button
    - Test overlay service button
+   - Display current foreground app package name
 
 OVERLAY BEHAVIOR:
-- When social media app usage exceeds trigger time, show overlay
-- Overlay contains "Start Exercise" button
+- Continuously detect foreground app
+- When monitored social media app is in foreground and exceeds trigger time, show overlay
+- Overlay contains:
+  * "Start Exercise" button (center)
+  * Emergency close button (top-right corner) - dismisses overlay without exercising
 - Opens front camera with ML Kit pose detection
-- Counts exercise reps (squats or head nods based on settings)
-- Once reps met, hide overlay for reward time duration
+- Counts shoulder drops (vertical shoulder movement detection)
+- Once reps met, hide overlay and grant reward time duration
 - Resume monitoring after reward time expires
+- If emergency closed, resume monitoring immediately
 
 ARCHITECTURE:
-- Use Provider or Riverpod for state management
-- Background service continuously monitors app usage
+- Use Riverpod for state management
+- Background service continuously monitors foreground app (check every 1 second)
+- Track cumulative time for each monitored app during current session
 - Trigger overlay from background service when conditions met
 - Store all settings in shared_preferences
 - Store exercise history and metrics in sqflite
+- Material Design 3 (Material You) for UI
+- Minimum Android SDK: API 23 (Android 6.0)
+
+
+
+SHOULDER DROP DETECTION:
+- Use ML Kit pose detection to track shoulder landmarks (left & right)
+- Calculate vertical position of shoulders
+- Count one rep when shoulders drop significantly (threshold: ~15-20% of frame height) and return to original position
+- Detection frequency: 30 FPS
+
+Head Nod Detection:
+- Use ML Kit pose detection to track head landmarks (left & right)
+- Calculate vertical position of head
+- Count one rep when head nods significantly (threshold: ~15-20% of frame height) and return to original position
+- Detection frequency: 30 FPS
 
 Please outline your implementation approach step-by-step before writing any code. What clarifications do you need?
