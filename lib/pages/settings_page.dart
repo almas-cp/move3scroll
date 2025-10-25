@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/permission_service.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -21,10 +22,25 @@ class _SettingsPageState extends State<SettingsPage> {
   String _exerciseType = 'Shoulder Drops';
   int _exerciseReps = 10;
 
-  // Permission status (placeholder)
+  // Permission status
   bool _hasUsageAccess = false;
   bool _hasOverlayPermission = false;
   bool _hasCameraPermission = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkPermissions();
+  }
+
+  Future<void> _checkPermissions() async {
+    final permissions = await PermissionService.checkAllPermissions();
+    setState(() {
+      _hasCameraPermission = permissions['camera'] ?? false;
+      _hasOverlayPermission = permissions['overlay'] ?? false;
+      _hasUsageAccess = permissions['usageAccess'] ?? false;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -197,44 +213,127 @@ class _SettingsPageState extends State<SettingsPage> {
                 ListTile(
                   leading: const Icon(Icons.bar_chart),
                   title: const Text("App Usage Access"),
-                  trailing: Icon(
-                    _hasUsageAccess ? Icons.check_circle : Icons.cancel,
-                    color: _hasUsageAccess ? Colors.green : Colors.red,
+                  subtitle: Text(_hasUsageAccess ? "Granted" : "Not granted"),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        _hasUsageAccess ? Icons.check_circle : Icons.cancel,
+                        color: _hasUsageAccess ? Colors.green : Colors.red,
+                      ),
+                      if (!_hasUsageAccess) ...[
+                        const SizedBox(width: 8),
+                        TextButton(
+                          onPressed: _requestUsageAccess,
+                          child: const Text("Grant"),
+                        ),
+                      ],
+                    ],
                   ),
-                  onTap: () {
-                    print("Check usage access permission");
-                  },
+                  onTap: _checkPermissions,
                 ),
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.layers),
                   title: const Text("Display Over Devices"),
-                  trailing: Icon(
-                    _hasOverlayPermission ? Icons.check_circle : Icons.cancel,
-                    color: _hasOverlayPermission ? Colors.green : Colors.red,
+                  subtitle: Text(_hasOverlayPermission ? "Granted" : "Not granted"),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        _hasOverlayPermission ? Icons.check_circle : Icons.cancel,
+                        color: _hasOverlayPermission ? Colors.green : Colors.red,
+                      ),
+                      if (!_hasOverlayPermission) ...[
+                        const SizedBox(width: 8),
+                        TextButton(
+                          onPressed: _requestOverlay,
+                          child: const Text("Grant"),
+                        ),
+                      ],
+                    ],
                   ),
-                  onTap: () {
-                    print("Check overlay permission");
-                  },
+                  onTap: _checkPermissions,
                 ),
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.camera_alt),
                   title: const Text("Camera"),
-                  trailing: Icon(
-                    _hasCameraPermission ? Icons.check_circle : Icons.cancel,
-                    color: _hasCameraPermission ? Colors.green : Colors.red,
+                  subtitle: Text(_hasCameraPermission ? "Granted" : "Not granted"),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        _hasCameraPermission ? Icons.check_circle : Icons.cancel,
+                        color: _hasCameraPermission ? Colors.green : Colors.red,
+                      ),
+                      if (!_hasCameraPermission) ...[
+                        const SizedBox(width: 8),
+                        TextButton(
+                          onPressed: _requestCamera,
+                          child: const Text("Grant"),
+                        ),
+                      ],
+                    ],
                   ),
-                  onTap: () {
-                    print("Check camera permission");
-                  },
+                  onTap: _checkPermissions,
                 ),
               ],
             ),
           ),
+          
+          const SizedBox(height: 16),
+          
+          // Refresh permissions button
+          OutlinedButton.icon(
+            onPressed: _checkPermissions,
+            icon: const Icon(Icons.refresh),
+            label: const Text("Refresh Permission Status"),
+          ),
 
           const SizedBox(height: 24),
         ],
+      ),
+    );
+  }
+
+  Future<void> _requestCamera() async {
+    final granted = await PermissionService.requestCameraPermission();
+    await _checkPermissions();
+    
+    if (granted) {
+      _showSnackbar("Camera permission granted!", Colors.green);
+    } else {
+      _showSnackbar("Camera permission denied", Colors.red);
+    }
+  }
+
+  Future<void> _requestOverlay() async {
+    await PermissionService.requestOverlayPermission();
+    await Future.delayed(const Duration(seconds: 1));
+    await _checkPermissions();
+    
+    if (_hasOverlayPermission) {
+      _showSnackbar("Overlay permission granted!", Colors.green);
+    }
+  }
+
+  Future<void> _requestUsageAccess() async {
+    await PermissionService.requestUsageAccessPermission();
+    await Future.delayed(const Duration(seconds: 1));
+    await _checkPermissions();
+    
+    if (_hasUsageAccess) {
+      _showSnackbar("Usage access granted!", Colors.green);
+    }
+  }
+
+  void _showSnackbar(String message, Color color) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: color,
+        duration: const Duration(seconds: 2),
       ),
     );
   }
