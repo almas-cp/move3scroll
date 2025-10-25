@@ -309,7 +309,7 @@ class _CameraPoseViewState extends State<CameraPoseView> {
               ),
               SizedBox(height: 8),
               Text('• Shoulder drops: Move shoulders up and down'),
-              Text('• Head nods: Move head up and down'),
+              Text('• Head nods: Move head left and right'),
             ],
           ),
         ),

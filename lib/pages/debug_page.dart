@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../widgets/camera_pose_view.dart';
+import '../widgets/exercise_tester_view.dart';
 
 class DebugPage extends StatefulWidget {
   const DebugPage({super.key});
@@ -34,6 +35,21 @@ class _DebugPageState extends State<DebugPage> {
                 style: ElevatedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(vertical: 16.0),
                   textStyle: const TextStyle(fontSize: 16),
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
+              // Exercise Tester Button
+              ElevatedButton.icon(
+                onPressed: _testExerciseCounter,
+                icon: const Icon(Icons.fitness_center),
+                label: const Text("Exercise Tester"),
+                style: ElevatedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 16.0),
+                  textStyle: const TextStyle(fontSize: 16),
+                  backgroundColor: Colors.green,
+                  foregroundColor: Colors.white,
                 ),
               ),
 
@@ -158,6 +174,16 @@ class _DebugPageState extends State<DebugPage> {
       context,
       MaterialPageRoute(
         builder: (context) => const CameraPoseView(),
+      ),
+    );
+  }
+
+  void _testExerciseCounter() {
+    print("Opening exercise tester...");
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const ExerciseTesterView(),
       ),
     );
   }

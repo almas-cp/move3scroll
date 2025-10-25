@@ -84,9 +84,9 @@ SHOULDER DROP DETECTION:
 - Detection frequency: 30 FPS
 
 Head Nod Detection:
-- Use ML Kit pose detection to track head landmarks (left & right)
-- Calculate vertical position of head
-- Count one rep when head nods significantly (threshold: ~15-20% of frame height) and return to original position
+- Use ML Kit pose detection to track head landmarks (nose)
+- Calculate horizontal position of head (X-axis)
+- Count one rep when head moves left or right significantly (threshold: ~8% of frame width) and returns to center
 - Detection frequency: 30 FPS
 
 Please outline your implementation approach step-by-step before writing any code. What clarifications do you need?

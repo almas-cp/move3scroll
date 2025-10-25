@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../services/permission_service.dart';
 
 class SettingsPage extends StatefulWidget {
@@ -155,22 +156,26 @@ class _SettingsPageState extends State<SettingsPage> {
                   subtitle: const Text("Vertical shoulder movement"),
                   value: 'Shoulder Drops',
                   groupValue: _exerciseType,
-                  onChanged: (value) {
+                  onChanged: (value) async {
                     setState(() {
                       _exerciseType = value ?? 'Shoulder Drops';
                     });
+                    final prefs = await SharedPreferences.getInstance();
+                    await prefs.setString('exercise_type', _exerciseType);
                     print("Exercise type: $value");
                   },
                 ),
                 RadioListTile<String>(
                   title: const Text("Head Nods"),
-                  subtitle: const Text("Vertical head movement"),
+                  subtitle: const Text("Horizontal head movement (left/right)"),
                   value: 'Head Nods',
                   groupValue: _exerciseType,
-                  onChanged: (value) {
+                  onChanged: (value) async {
                     setState(() {
                       _exerciseType = value ?? 'Shoulder Drops';
                     });
+                    final prefs = await SharedPreferences.getInstance();
+                    await prefs.setString('exercise_type', _exerciseType);
                     print("Exercise type: $value");
                   },
                 ),
@@ -193,10 +198,12 @@ class _SettingsPageState extends State<SettingsPage> {
                     child: Text("$value reps"),
                   );
                 }).toList(),
-                onChanged: (value) {
+                onChanged: (value) async {
                   setState(() {
                     _exerciseReps = value ?? 10;
                   });
+                  final prefs = await SharedPreferences.getInstance();
+                  await prefs.setInt('exercise_reps', _exerciseReps);
                   print("Exercise reps: $value");
                 },
               ),
